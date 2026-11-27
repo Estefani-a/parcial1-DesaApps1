@@ -5,11 +5,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun Board(state: PanelState, refresh: () -> Unit, inspect: (Robot) -> Unit) {
+fun Board(
+    state: PanelState,
+    refresh: () -> Unit,
+    inspect: (Robot) -> Unit,
+    filterLow: (Boolean) -> Unit,
+    markReviewed: (String) -> Unit
+) {
     MaterialTheme {
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -23,12 +30,21 @@ fun Board(state: PanelState, refresh: () -> Unit, inspect: (Robot) -> Unit) {
                         Column(Modifier.padding(12.dp)) {
                             Text("Ficha · ${robot.id}", style = MaterialTheme.typography.titleLarge)
                             Text("${robot.sector} · Batería ${robot.battery}%")
+                            Text(if (robot.id in state.reviewedIds) "Revisada: sí" else "Revisada: no")
+                            Button(onClick = { markReviewed(robot.id) }) { Text("Marcar como revisada") }
                         }
                     }
                 }
             }
-            item { Text("Unidades (${state.rows.size})", style = MaterialTheme.typography.titleMedium) }
-            items(state.rows, key = { it.id }) { robot ->
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = state.lowOnly, onCheckedChange = filterLow)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Solo batería baja")
+                }
+            }
+            item { Text("Unidades (${state.visibleRows.size})", style = MaterialTheme.typography.titleMedium) }
+            items(state.visibleRows, key = { it.id }) { robot ->
                 OutlinedButton(onClick = { inspect(robot) }, modifier = Modifier.fillMaxWidth()) {
                     Text("${robot.id} · ${robot.sector} · ${robot.battery}%")
                 }
